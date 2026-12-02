@@ -446,17 +446,17 @@
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:w-auto">
                             <label class="cursor-pointer">
-                                <input type="radio" name="salutation-mode" value="ananda_nama" checked onchange="updateConfig('salutationMode', this.value)" class="peer sr-only">
+                                <input type="radio" name="salutation-mode" value="ananda_saja" checked onchange="updateConfig('salutationMode', this.value)" class="peer sr-only">
                                 <div class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/60 peer-checked:ring-1 peer-checked:ring-teal-600 transition text-xs font-semibold text-slate-800 flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-teal-600"></span>
-                                    <span>Ananda [Nama Siswa] <span class="text-[10px] font-normal text-slate-500">(Contoh: Ananda Aisyah...)</span></span>
+                                    <span>Ananda saja <span class="text-[10px] font-normal text-slate-500">(Contoh: Ananda sudah baik...)</span></span>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
-                                <input type="radio" name="salutation-mode" value="ananda_saja" onchange="updateConfig('salutationMode', this.value)" class="peer sr-only">
+                                <input type="radio" name="salutation-mode" value="ananda_nama" onchange="updateConfig('salutationMode', this.value)" class="peer sr-only">
                                 <div class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/60 peer-checked:ring-1 peer-checked:ring-teal-600 transition text-xs font-semibold text-slate-800 flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                                    <span>Ananda saja <span class="text-[10px] font-normal text-slate-500">(Contoh: Ananda sudah baik...)</span></span>
+                                    <span>Ananda [Nama Siswa] <span class="text-[10px] font-normal text-slate-500">(Contoh: Ananda Aisyah...)</span></span>
                                 </div>
                             </label>
                         </div>
@@ -679,7 +679,7 @@
                 bentuk: "Pembelajaran Kolaboratif Lintas Disiplin Ilmu",
                 aktivitas: "",
                 stylePreset: "inspirasi1",
-                salutationMode: "ananda_nama"
+                salutationMode: "ananda_saja"
             },
             dimensions: [],
             students: []
@@ -1707,19 +1707,20 @@ Aturan Bahasa:
                 throw new Error("NO_API_KEY_LOCAL_MODE");
             }
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            const isAnandaOnly = appState.config.salutationMode === "ananda_saja";
+            const isAnandaOnly = (appState.config.salutationMode || "ananda_saja") === "ananda_saja";
             const openingRule = isAnandaOnly
                 ? `Awali kalimat TEPAT dengan kata "Ananda " (TANPA menyebutkan nama siswa setelah kata Ananda, contoh: "Ananda sudah baik dalam...").`
-                : `Awali kalimat TEPAT dengan "Ananda [Nama Panggilan Siswa]..." (contoh: "Ananda Putra sudah baik dalam...").`;
+                : `Awali kalimat TEPAT dengan "Ananda [Nama Panggilan Siswa]..." (contoh: "Ananda Aisyah sudah baik dalam...").`;
 
             const systemInstruction = `Anda adalah asisten ahli kurikulum dan asesmen Sekolah Dasar (SD) Indonesia yang menyusun deskripsi kolom Kokurikuler pada rapor murid SD sesuai "Panduan Kokurikuler PAUD, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah (BSKAP Kemendikdasmen, 2025)".
 
-ATURAN WAJIB DESKRIPSI RAPOR KOKURIKULER SD (Halaman 56 & 67):
+ATURAN WAJIB DESKRIPSI RAPOR KOKURIKULER SD:
 1. ${openingRule}
-2. Buat kalimat yang SANGAT SINGKAT, PADAT, namun EFEKTIF (maksimal 18–30 kata dalam 1 kalimat utuh), hangat, positif, dan mudah dipahami orang tua murid SD. Hindari kata-kata bertele-tele atau pengulangan.
-3. Langsung sebutkan dimensi yang sudah tercapai dengan Sangat Baik (SB) atau Baik (B), lalu sambung dengan dimensi yang masih Cukup (C) atau Kurang (K) menggunakan frasa ringkas seperti "...dan masih perlu berlatih dalam...".
-4. Jika semua dimensi sudah SB/B, tutup secara ringkas dengan apresiasi positif.
+2. Buat narasi yang SANGAT SINGKAT, PADAT, namun EFEKTIF (1 hingga 2 kalimat pendek saja, maksimal 15–28 kata), hangat, positif, dan mudah dipahami orang tua murid SD.
+3. Ikuti persis salah satu dari dua pola struktur kalimat berikut sesuai gaya yang diminta:
+   - Pola Ringkas 1 Kalimat: "[Sapaan] sudah baik dalam [dimensi unggul] dan masih perlu pendampingan dalam [aspek yang perlu dilatih] dalam tema [tema]."
+   - Pola Spesifik 2 Kalimat: "[Sapaan] sudah baik dalam [dimensi unggul] yang terlihat dari kemampuan [inti indikator rubrik/aspek]. Ananda masih perlu pendampingan dalam [aspek yang perlu dilatih]."
+4. Gunakan frasa "masih perlu pendampingan dalam..." untuk dimensi berpredikat Cukup (C) atau Kurang (K). Jika semua dimensi sudah SB/B, cukup 1 kalimat apresiasi ringkas tanpa kalimat pendampingan.
 5. Jangan gunakan poin-poin, tanda bintang markdown (**), atau judul. Keluarkan HANYA teks deskripsi rapor yang siap disalin ke e-Rapor SD.`;
 
             const payload = {
@@ -1764,17 +1765,17 @@ ATURAN WAJIB DESKRIPSI RAPOR KOKURIKULER SD (Halaman 56 & 67):
             const kelas = appState.config.kelas || "Sekolah Dasar (SD)";
             const aktivitas = appState.config.aktivitas || "";
             const style = appState.config.stylePreset || "inspirasi1";
-            const salutationMode = appState.config.salutationMode || "ananda_nama";
+            const salutationMode = appState.config.salutationMode || "ananda_saja";
             const callName = (student.nickname || student.name).trim();
             const openingPrefix = salutationMode === "ananda_saja" ? "Ananda" : `Ananda ${callName}`;
 
             let styleInstruction = "";
             if (style === "inspirasi1") {
-                styleInstruction = `GAYA 1 (Spesifik & Padat sesuai rubrik): Sebutkan inti indikator rubrik secara ringkas untuk dimensi yang menonjol, lalu aspek yang perlu dilatih. Contoh: "${openingPrefix} sudah baik dalam penalaran kritis dengan mampu menjelaskan interaksi komponen ekosistem, dan masih perlu berlatih mengomunikasikan gagasan."`;
+                styleInstruction = `GAYA 1 (Spesifik & Padat - Pola 2 Kalimat): Sebutkan dimensi unggul beserta inti indikator rubriknya secara ringkas pada kalimat pertama, lalu aspek yang perlu pendampingan pada kalimat kedua. Contoh persis: "${openingPrefix} sudah baik dalam kemandirian yang terlihat dari kemampuan menentukan pilihan dan menyelesaikan tugas secara tepat. Ananda masih perlu pendampingan dalam menyampaikan kembali informasi dengan tepat."`;
             } else if (style === "inspirasi2") {
-                styleInstruction = `GAYA 2 (Kontekstual & Padat): Kaitkan capaian dimensi dengan aktivitas utama secara ringkas. Contoh: "${openingPrefix} sudah baik dalam penalaran kritis saat mencari solusi masalah lingkungan dan masih perlu berlatih mengomunikasikan gagasan."`;
+                styleInstruction = `GAYA 2 (Kontekstual Aktivitas - Padat): Kaitkan capaian dimensi dengan aktivitas utama secara ringkas. Contoh persis: "${openingPrefix} sudah baik dalam penalaran kritis saat mengamati lingkungan dan masih perlu pendampingan dalam mengomunikasikan gagasan."`;
             } else {
-                styleInstruction = `GAYA 3 (Sangat Ringkas & Umum): Rangkum dimensi yang dikuasai dan yang perlu dilatih dalam satu kalimat singkat bertema kegiatan. Contoh: "${openingPrefix} sudah baik dalam penalaran kritis dan masih perlu berlatih mengomunikasikan gagasan pada tema peduli lingkungan."`;
+                styleInstruction = `GAYA 3 (Sangat Ringkas & Umum - Pola 1 Kalimat): Rangkum dimensi yang dikuasai dan yang perlu pendampingan dalam satu kalimat singkat bertema kegiatan. Contoh persis: "${openingPrefix} sudah baik dalam penalaran kritis dan masih perlu pendampingan dalam mengomunikasikan gagasan dalam tema peduli lingkungan."`;
             }
 
             const dimensiDetails = appState.dimensions.map(dim => {
@@ -1787,37 +1788,37 @@ ATURAN WAJIB DESKRIPSI RAPOR KOKURIKULER SD (Halaman 56 & 67):
   Deskripsi Rubrik pada predikat ini: ${rubricDesc || "Tidak diisi"}`;
             }).join("\n");
 
-            return `Buatkan deskripsi pelaporan rapor kokurikuler jenjang Sekolah Dasar (SD) yang SINGKAT, PADAT, namun EFEKTIF untuk murid berikut:
-Satuan Pendidikan: ${sekolah}
-Kelas / Fase: ${kelas}
-Nama Lengkap Murid: ${student.name}
-Format Awalan Kalimat Wajib: "${openingPrefix} ..."
-Tema Kokurikuler: ${tema}
-Bentuk Kegiatan: ${bentuk}
-Ringkasan Aktivitas: ${aktivitas || "-"}
-Catatan Observasi/Anekdotal Guru: ${student.note || "Tidak ada catatan khusus"}
+            return `Susunkan deskripsi kolom rapor kokurikuler SD untuk murid berikut:
+- Satuan Pendidikan: ${sekolah} (${kelas})
+- Nama Lengkap Murid: ${student.name}
+- Sapaan Wajib di Awal Kalimat: "${openingPrefix}"
+- Tema Kokurikuler: ${tema}
+- Bentuk Kegiatan: ${bentuk}
+- Ringkasan Aktivitas: ${aktivitas || "-"}
+- Catatan Anekdotal Guru: ${student.note || "Tidak ada catatan khusus"}
 
-Hasil Penilaian Dimensi Profil Lulusan:
+Capaian Dimensi Profil Lulusan:
 ${dimensiDetails}
 
+Instruksi Gaya Narasi:
 ${styleInstruction}`;
         }
 
-        // Mesin Generator Narasi Cerdas Bawaan (Ringkas & Efektif sesuai Kemendikdasmen 2025)
+        // Mesin Generator Narasi Cerdas Bawaan (Singkat, Padat, Efektif sesuai contoh)
         function buildFallbackDescription(student) {
-            const tema = appState.config.tema || "kegiatan kokurikuler";
+            const tema = (appState.config.tema || "kegiatan kokurikuler").trim();
             const style = appState.config.stylePreset || "inspirasi1";
-            const salutationMode = appState.config.salutationMode || "ananda_nama";
+            const salutationMode = appState.config.salutationMode || "ananda_saja";
             const callName = (student.nickname || student.name).trim();
             const prefix = salutationMode === "ananda_saja" ? "Ananda" : `Ananda ${callName}`;
 
-            const strong = [];
+            const strongSummary = [];
+            const strongSpecific = [];
             const weak = [];
 
             appState.dimensions.forEach(dim => {
                 const g = (student.grades && student.grades[dim.id]) || "B";
                 const dimLower = dim.name.toLowerCase();
-                // Padatkan teks rubrik/aspek dengan menghapus kata pengantar yang berulang
                 const cleanRubric = (dim.rubric[g] || "")
                     .replace(/\.$/, "")
                     .replace(/^Mampu\s+/i, "")
@@ -1825,39 +1826,57 @@ ${styleInstruction}`;
                     .trim();
                 const cleanAspect = (dim.aspect || dimLower)
                     .replace(/\.$/, "")
-                    .toLowerCase()
+                    .replace(/^Mampu\s+/i, "")
                     .trim();
+                const aspectLower = cleanAspect.charAt(0).toLowerCase() + cleanAspect.slice(1);
 
                 if (g === "SB" || g === "B") {
                     const qualifier = g === "SB" ? "sangat baik" : "baik";
-                    if (style === "inspirasi1" && cleanRubric) {
-                        const conciseRubric = cleanRubric.charAt(0).toLowerCase() + cleanRubric.slice(1);
-                        strong.push(`sudah ${qualifier} dalam ${dimLower} karena mampu ${conciseRubric}`);
-                    } else if (style === "inspirasi2" && dim.aspect) {
-                        strong.push(`sudah ${qualifier} dalam ${dimLower} saat ${cleanAspect}`);
+                    strongSummary.push(`sudah ${qualifier} dalam ${dimLower}`);
+                    if (cleanRubric) {
+                        const rubricLower = cleanRubric.charAt(0).toLowerCase() + cleanRubric.slice(1);
+                        strongSpecific.push(`sudah ${qualifier} dalam ${dimLower} yang terlihat dari kemampuan ${rubricLower}`);
+                    } else if (dim.aspect) {
+                        strongSpecific.push(`sudah ${qualifier} dalam ${dimLower} yang terlihat dari kemampuan ${aspectLower}`);
                     } else {
-                        strong.push(`sudah ${qualifier} dalam ${dimLower}`);
+                        strongSpecific.push(`sudah ${qualifier} dalam ${dimLower}`);
                     }
                 } else {
                     if (dim.aspect) {
-                        weak.push(`${dimLower} (${cleanAspect})`);
+                        weak.push(aspectLower);
                     } else {
-                        weak.push(`kemampuan ${dimLower}`);
+                        weak.push(`mengembangkan ${dimLower}`);
                     }
                 }
             });
 
-            let sentence = `${prefix} `;
-            if (strong.length > 0 && weak.length > 0) {
-                sentence += `${strong.join(" serta ")}, dan masih perlu berlatih dalam ${weak.join(" serta ")}${style === "inspirasi3" ? ` pada tema ${tema.toLowerCase()}` : ""}.`;
-            } else if (strong.length > 0) {
-                sentence += `${strong.join(" serta ")} pada kegiatan bertema ${tema}.`;
-            } else if (weak.length > 0) {
-                sentence += `aktif mengikuti kegiatan bertema ${tema}, namun masih perlu berlatih dalam ${weak.join(" serta ")}.`;
-            } else {
-                sentence += `mengikuti kegiatan kokurikuler bertema ${tema} dengan baik.`;
+            if (style === "inspirasi1") {
+                if (strongSpecific.length > 0 && weak.length > 0) {
+                    return `${prefix} ${strongSpecific.join(" serta ")}. Ananda masih perlu pendampingan dalam ${weak.join(" serta ")}.`;
+                } else if (strongSpecific.length > 0) {
+                    return `${prefix} ${strongSpecific.join(" serta ")} dalam tema ${tema.toLowerCase()}.`;
+                } else if (weak.length > 0) {
+                    return `${prefix} aktif mengikuti kegiatan tema ${tema.toLowerCase()}, dan masih perlu pendampingan dalam ${weak.join(" serta ")}.`;
+                }
+            } else if (style === "inspirasi2") {
+                const aktivitasSingkat = (appState.config.aktivitas || `kegiatan tema ${tema.toLowerCase()}`).replace(/\.$/, "").trim();
+                const aktLower = aktivitasSingkat.charAt(0).toLowerCase() + aktivitasSingkat.slice(1);
+                if (strongSummary.length > 0 && weak.length > 0) {
+                    return `${prefix} ${strongSummary.join(" serta ")} saat ${aktLower}, dan masih perlu pendampingan dalam ${weak.join(" serta ")}.`;
+                } else if (strongSummary.length > 0) {
+                    return `${prefix} ${strongSummary.join(" serta ")} saat melaksanakan ${aktLower}.`;
+                }
             }
-            return sentence;
+
+            // Gaya 3 (Ringkas & Umum) atau fallback umum
+            if (strongSummary.length > 0 && weak.length > 0) {
+                return `${prefix} ${strongSummary.join(" serta ")} dan masih perlu pendampingan dalam ${weak.join(" serta ")} dalam tema ${tema.toLowerCase()}.`;
+            } else if (strongSummary.length > 0) {
+                return `${prefix} ${strongSummary.join(" serta ")} dalam tema ${tema.toLowerCase()}.`;
+            } else if (weak.length > 0) {
+                return `${prefix} masih perlu pendampingan dalam ${weak.join(" serta ")} dalam tema ${tema.toLowerCase()}.`;
+            }
+            return `${prefix} mengikuti kegiatan dalam tema ${tema.toLowerCase()} dengan baik.`;
         }
 
         async function generateSingleDescription(studentId) {
@@ -2166,7 +2185,7 @@ ${styleInstruction}`;
                     bentuk: "Pembelajaran Kolaboratif Lintas Disiplin Ilmu",
                     aktivitas: "",
                     stylePreset: "inspirasi1",
-                    salutationMode: "ananda_nama"
+                    salutationMode: "ananda_saja"
                 },
                 dimensions: [],
                 students: []
