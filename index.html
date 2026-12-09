@@ -283,22 +283,22 @@
                         <label id="styleCard-inspirasi1" onclick="setStyle('inspirasi1')" class="cursor-pointer border-2 rounded-xl p-3 transition flex items-start gap-2.5 bg-white">
                             <input type="radio" name="descStyle" value="inspirasi1" class="mt-0.5 accent-indigo-600">
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Pola 1: Spesifik Rubrik</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah baik dalam [dimensi] yang terlihat dari kemampuan [rubrik]. Ananda masih perlu pendampingan dalam [aspek]."</p>
+                                <div class="text-xs font-bold text-slate-800">Pola 1: Semua Dimensi + Rubrik</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah [predikat] dalam [dimensi 1] dengan [rubrik], [predikat] dalam [dimensi 2] dengan [rubrik], dan masih perlu pendampingan dalam [aspek dimensi 3]."</p>
                             </div>
                         </label>
                         <label id="styleCard-inspirasi2" onclick="setStyle('inspirasi2')" class="cursor-pointer border-2 rounded-xl p-3 transition flex items-start gap-2.5 bg-white">
                             <input type="radio" name="descStyle" value="inspirasi2" class="mt-0.5 accent-indigo-600">
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Pola 2: Konteks Aktivitas</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah baik dalam [dimensi] saat kegiatan [tema] dan masih perlu pendampingan dalam [aspek]."</p>
+                                <div class="text-xs font-bold text-slate-800">Pola 2: Semua Dimensi + Konteks</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah [predikat] dalam [dimensi 1] serta [predikat] dalam [dimensi 2] saat kegiatan [tema], dan masih perlu pendampingan dalam [dimensi 3]."</p>
                             </div>
                         </label>
                         <label id="styleCard-inspirasi3" onclick="setStyle('inspirasi3')" class="cursor-pointer border-2 rounded-xl p-3 transition flex items-start gap-2.5 bg-white">
                             <input type="radio" name="descStyle" value="inspirasi3" class="mt-0.5 accent-indigo-600">
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Pola 3: Ringkas & Umum</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah baik dalam [dimensi] dan masih perlu pendampingan dalam [aspek] dalam tema [tema]."</p>
+                                <div class="text-xs font-bold text-slate-800">Pola 3: Ringkas Semua Predikat</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">"Ananda sudah [predikat] dalam [dimensi 1], [predikat] dalam [dimensi 2], dan masih perlu pendampingan dalam [dimensi 3] dalam tema [tema]."</p>
                             </div>
                         </label>
                     </div>
@@ -1292,23 +1292,25 @@ Buatkan rubrik singkat untuk SB, B, C, dan K dalam JSON.`;
 
         function buildStudentPrompt(student) {
             const sapaan = getSalutationText(student.name);
-            const assessments = appState.dimensions.map(dim => {
+            const assessedDims = appState.dimensions.filter(dim => student.scores[dim.id]);
+            const assessments = assessedDims.map(dim => {
                 const code = student.scores[dim.id];
-                const predTitle = code ? PREDIKAT_META[code].title : "Belum dinilai";
-                const rubricDesc = code && dim.rubric[code] ? dim.rubric[code] : "(tidak ada uraian rubrik)";
-                return `- Dimensi: ${dim.name} | Aspek: ${dim.aspect || dim.name} | Capaian: ${predTitle} (${code || '-'}) | Rubrik: ${rubricDesc}`;
+                const predTitle = PREDIKAT_META[code].title;
+                const rubricDesc = dim.rubric[code] ? dim.rubric[code] : "(tidak ada uraian rubrik)";
+                return `- Dimensi: ${dim.name} | Predikat: ${predTitle} (${code}) | Aspek: ${dim.aspect || dim.name} | Indikator Rubrik: ${rubricDesc}`;
             }).join("\n");
 
             let styleInstruction = "";
             if (appState.style === "inspirasi1") {
-                styleInstruction = `Gunakan Pola 1 (Spesifik Rubrik, 2 kalimat ringkas):
-"${sapaan} sudah baik dalam [dimensi unggul] yang terlihat dari kemampuan [inti indikator rubrik]. Ananda masih perlu pendampingan dalam [aspek yang masih C/K]."`;
+                styleInstruction = `Gunakan Pola 1 (Menyebutkan SEMUA dimensi yang dinilai beserta predikat dan bukti indikator rubriknya dalam kalimat mengalir):
+Contoh referensi struktur: "${sapaan} sudah sangat baik dalam kesehatan dengan mampu menjelaskan lebih dari 3 kondisi kebersihan lingkungan, baik dalam kolaborasi dengan aktif bekerja sama dalam kelompok, dan masih perlu pendampingan dalam mengomunikasikan gagasan."
+Jika semua dimensi berpredikat Sangat Baik / Baik, tetap sebutkan SEMUA dimensi beserta predikatnya masing-masing (misal: "${sapaan} sudah sangat baik dalam [dimensi 1] dengan [rubrik], serta baik dalam [dimensi 2] dengan [rubrik].").`;
             } else if (appState.style === "inspirasi2") {
-                styleInstruction = `Gunakan Pola 2 (Konteks Aktivitas, 1-2 kalimat ringkas):
-"${sapaan} sudah baik dalam [dimensi unggul] saat kegiatan ${appState.meta.themeName} dan masih perlu pendampingan dalam [aspek yang masih C/K]."`;
+                styleInstruction = `Gunakan Pola 2 (Menyebutkan SEMUA dimensi beserta predikatnya dalam konteks aktivitas ${appState.meta.themeName}):
+Contoh referensi: "${sapaan} sudah sangat baik dalam [dimensi 1] serta baik dalam [dimensi 2] saat kegiatan ${appState.meta.themeName}, dan masih perlu pendampingan dalam [aspek dimensi C/K]."`;
             } else {
-                styleInstruction = `Gunakan Pola 3 (Ringkas & Umum, 1 kalimat):
-"${sapaan} sudah baik dalam [dimensi unggul] dan masih perlu pendampingan dalam [aspek yang masih C/K] dalam tema ${appState.meta.themeName.toLowerCase()}."`;
+                styleInstruction = `Gunakan Pola 3 (Ringkas menyebutkan SEMUA dimensi beserta predikatnya dalam tema ${appState.meta.themeName.toLowerCase()}):
+Contoh referensi: "${sapaan} sudah sangat baik dalam [dimensi 1], baik dalam [dimensi 2], dan masih perlu pendampingan dalam [aspek dimensi C/K] dalam tema ${appState.meta.themeName.toLowerCase()}."`;
             }
 
             return `Susun deskripsi rapor kokurikuler SD untuk murid berikut:
@@ -1316,7 +1318,7 @@ Nama Murid: ${student.name || "Murid"}
 Sapaan Pembuka Wajib: "${sapaan}"
 Kelas SD: ${appState.meta.classLevel}
 Tema: ${appState.meta.themeName}
-Hasil Penilaian:
+Daftar Lengkap Dimensi yang Dinilai (${assessedDims.length} dimensi - SEMUANYA WAJIB MUNCUL DALAM NARASI):
 ${assessments}
 Catatan Tambahan Guru: ${student.note || "-"}
 
@@ -1344,18 +1346,14 @@ ${styleInstruction}`;
 
             const systemInstruction = `Anda adalah asisten ahli kurikulum dan asesmen Sekolah Dasar (SD) Indonesia yang menyusun deskripsi kolom Kokurikuler pada rapor murid SD sesuai "Panduan Kokurikuler PAUD, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah (BSKAP Kemendikdasmen, 2025)".
 
-3 KETENTUAN WAJIB DESKRIPSI RAPOR (HALAMAN 56 PANDUAN):
-1. Menggambarkan pencapaian dimensi profil lulusan murid (sebutkan dimensi yang dicapai secara eksplisit).
-2. Menggambarkan hasil belajar secara RINGKAS (maksimal 1–2 kalimat pendek saja, 12–25 kata, padat dan langsung ke inti).
-3. Menggunakan bahasa yang POSITIF dan EDUKATIF (apresiatif pada capaian baik, serta memakai frasa membangun seperti "masih perlu pendampingan dalam..." alih-alih kata negatif/menghakimi seperti "buruk", "gagal", atau "kurang mampu").
-
-ATURAN FORMAT KALIMAT:
-- ${openingRule}
-- Ikuti persis salah satu dari dua pola ringkas berikut:
-  * Pola 1 Kalimat: "[Sapaan] sudah baik dalam [dimensi unggul] dan masih perlu pendampingan dalam [aspek yang perlu dilatih] dalam tema [tema]."
-  * Pola 2 Kalimat: "[Sapaan] sudah baik dalam [dimensi unggul] yang terlihat dari kemampuan [inti indikator rubrik]. Ananda masih perlu pendampingan dalam [aspek yang perlu dilatih]."
-- Jika semua dimensi sudah SB/B, cukup tulis 1 kalimat apresiasi ringkas yang positif dan edukatif tanpa kalimat pendampingan.
-- Keluarkan HANYA teks deskripsi rapor tanpa tanda kutip, judul, atau markdown.`;
+ATURAN WAJIB DESKRIPSI RAPOR:
+1. TAMPILKAN PREDIKAT UNTUK SETIAP DIMENSI YANG DINILAI: Setiap dimensi yang memiliki nilai (SB/B/C/K) WAJIB disebutkan secara eksplisit beserta predikat capaiannya ("sangat baik dalam...", "baik dalam...", atau "masih perlu pendampingan/berlatih dalam..."). Jangan ada satu pun dimensi yang terlewat.
+2. JIKA SEMUA PREDIKAT SAMA-SAMA BAGUS (misalnya semua SB, semua B, atau kombinasi SB dan B): Tetap tampilkan seluruh dimensi tersebut beserta predikatnya masing-masing secara lengkap dalam kalimat yang mengalir (contoh: "${sapaan} sudah sangat baik dalam kesehatan dengan [rubrik], serta baik dalam kolaborasi dengan [rubrik].").
+3. Ringkas, padat, positif, dan edukatif (1–2 kalimat yang efektif dan mudah dibaca orang tua di rapor SD).
+4. ${openingRule}
+5. Contoh referensi gaya bahasa Panduan Kokurikuler:
+   "${sapaan} sudah baik dalam penalaran kritis dengan mampu menjelaskan 3-5 interaksi antar komponen-komponen yang membentuk ekosistem, dan masih perlu pendampingan dalam mengomunikasikan gagasan."
+6. Keluarkan HANYA teks deskripsi rapor tanpa tanda kutip, judul, atau markdown.`;
 
             try {
                 const prompt = buildStudentPrompt(stu);
@@ -1370,6 +1368,72 @@ ATURAN FORMAT KALIMAT:
                 saveToStorage();
                 renderDescriptions();
                 if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function formatIndonesianList(items) {
+            if (items.length === 0) return "";
+            if (items.length === 1) return items[0];
+            if (items.length === 2) return `${items[0]} dan ${items[1]}`;
+            return `${items.slice(0, -1).join(", ")}, dan ${items[items.length - 1]}`;
+        }
+
+        function buildFallbackDescription(stu) {
+            const sapaan = getSalutationText(stu.name);
+            const temaLower = (appState.meta.themeName || "kegiatan kokurikuler").toLowerCase();
+
+            const goodClauses = [];
+            const needClauses = [];
+
+            appState.dimensions.forEach(dim => {
+                const code = stu.scores[dim.id];
+                if (!code) return;
+                const dimLower = dim.name.toLowerCase();
+                const aspectRaw = (dim.aspect || dim.name).trim().replace(/\.$/, "");
+                const aspectPhrase = aspectRaw.charAt(0).toLowerCase() + aspectRaw.slice(1);
+                const rubricRaw = (dim.rubric[code] || "").trim().replace(/\.$/, "");
+                const rubricPhrase = rubricRaw ? (rubricRaw.charAt(0).toLowerCase() + rubricRaw.slice(1)) : "";
+
+                if (code === "SB" || code === "B") {
+                    const levelWord = code === "SB" ? "sangat baik" : "baik";
+                    if (appState.style === "inspirasi1" && rubricPhrase) {
+                        goodClauses.push(`${levelWord} dalam ${dimLower} dengan ${rubricPhrase}`);
+                    } else {
+                        goodClauses.push(`${levelWord} dalam ${dimLower}`);
+                    }
+                } else {
+                    const levelLabel = code === "C" ? "cukup" : "kurang";
+                    if (appState.style === "inspirasi1") {
+                        needClauses.push(`${aspectPhrase} (${dimLower}: ${levelLabel})`);
+                    } else {
+                        needClauses.push(`${aspectPhrase} pada dimensi ${dimLower}`);
+                    }
+                }
+            });
+
+            if (goodClauses.length === 0 && needClauses.length === 0) {
+                return `${sapaan} berpartisipasi aktif dalam kegiatan kokurikuler dengan tema ${temaLower}.`;
+            }
+
+            if (goodClauses.length > 0 && needClauses.length > 0) {
+                const goodText = formatIndonesianList(goodClauses);
+                const needText = formatIndonesianList(needClauses);
+                if (appState.style === "inspirasi2") {
+                    return `${sapaan} sudah ${goodText} saat kegiatan ${temaLower}, dan masih perlu pendampingan dalam ${needText}.`;
+                } else if (appState.style === "inspirasi3") {
+                    return `${sapaan} sudah ${goodText}, dan masih perlu pendampingan dalam ${needText} dalam tema ${temaLower}.`;
+                }
+                return `${sapaan} sudah ${goodText}, dan masih perlu pendampingan dalam ${needText}.`;
+            } else if (goodClauses.length > 0) {
+                // Semua dimensi berpredikat bagus (SB / B) -> tetap tampilkan semua dimensi dan predikatnya
+                const goodText = formatIndonesianList(goodClauses);
+                if (appState.style === "inspirasi2") {
+                    return `${sapaan} sudah ${goodText} saat mengikuti kegiatan ${temaLower}.`;
+                }
+                return `${sapaan} sudah ${goodText} dalam tema ${temaLower}.`;
+            } else {
+                const needText = formatIndonesianList(needClauses);
+                return `${sapaan} berpartisipasi dalam tema ${temaLower} dan masih perlu pendampingan dalam ${needText}.`;
             }
         }
 
